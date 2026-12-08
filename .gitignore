@@ -1,0 +1,12 @@
+# 依赖
+node_modules/
+
+# 账号数据与会话：不进版本库
+state/
+backups/
+
+# 本地临时目录
+snapshots/
+
+.DS_Store
+*.log

@@ -1,0 +1,22 @@
+{
+  "name": "focuslist-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server for 专注清单 (Focus To-Do) tasks via its own sync API",
+  "bin": {
+    "focuslist-mcp": "src/server.mjs"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "selftest": "node src/selftest.mjs",
+    "probe": "node src/probe.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}
