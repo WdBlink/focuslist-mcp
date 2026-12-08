@@ -1,6 +1,9 @@
-# focuslist-mcp
+<h1 align="center">
+  <img src="docs/readme-assets/logo.svg" width="32" height="32" alt="focuslist-mcp logo" align="top">
+  focuslist-mcp
+</h1>
 
-让 Claude Code、Codex 等 MCP 宿主直接读写「专注清单」（Focus To-Do）里的任务、子任务、清单、标签和日历时间块。
+<p align="center">让 Claude Code、Codex 等 MCP 宿主直接读写「专注清单」（Focus To-Do）里的任务、子任务、清单、标签和日历时间块。</p>
 
 工具走应用自己的云同步接口（`https://www.focustodo.net/v64/sync`）：不读本机应用数据，不需要应用在运行，写入会随账号同步到应用和其他设备。
 
@@ -273,7 +276,9 @@ focuslist-mcp/
 ├── bin/
 │   └── set-credentials.sh   把账号密码写入 Keychain
 ├── docs/
-│   └── PROTOCOL.md    协议与数据模型，每条结论标了来源
+│   ├── PROTOCOL.md    协议与数据模型，每条结论标了来源
+│   └── readme-assets/
+│       └── logo.svg   README 首屏标识
 ├── .gitignore
 ├── package.json
 └── package-lock.json
