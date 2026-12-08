@@ -5,9 +5,15 @@
 
 <p align="center">让 Claude Code、Codex 等 MCP 宿主直接读写「专注清单」（Focus To-Do）里的任务、子任务、清单、标签和日历时间块。</p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/node-%E2%89%A522-5FA04E" alt="Node.js 22 或更新">
+  <img src="https://img.shields.io/badge/platform-macOS-lightgrey" alt="macOS">
+  <img src="https://img.shields.io/badge/MCP-stdio-3B82F6" alt="MCP stdio">
+</p>
+
 工具走应用自己的云同步接口（`https://www.focustodo.net/v64/sync`）：不读本机应用数据，不需要应用在运行，写入会随账号同步到应用和其他设备。
 
-> 非官方工具，与专注清单 / Focus To-Do 官方无关。它依赖应用私有的同步接口，接口没有公开文档；协议细节和证据见 [docs/PROTOCOL.md](docs/PROTOCOL.md)。
+> 非官方工具，与专注清单 / Focus To-Do 官方无关。它依赖应用私有的同步接口，接口没有公开文档；协议细节和证据见 [docs/PROTOCOL.md](docs/PROTOCOL.md)。安装时需要把账号密码存进本机 macOS Keychain。
 
 ## 前提条件
 
@@ -64,6 +70,30 @@ args = ["/绝对路径/focuslist-mcp/src/server.mjs"]
 ```
 
 接入后重启会话。服务器以只读模式启动，可以直接问宿主"列出我今天的待办"；要写入，需要先调用 `set_write_mode(enabled=true)`，或用 `FOCUSLIST_WRITE=1` 启动。
+
+### 卸载
+
+```bash
+claude mcp remove focuslist      # Codex 用 codex mcp remove focuslist
+security delete-generic-password -s focuslist-mcp-account -a focuslist-mcp
+security delete-generic-password -s focuslist-mcp -a "你的账号"
+rm -rf /绝对路径/focuslist-mcp   # 连同 state/ 和 backups/ 一起删除
+```
+
+## 用法
+
+接入后用自然语言让宿主做事，宿主自己选工具。下面是示意，实际措辞随宿主和模型而变：
+
+- "列出我今天的待办，按截止时间排序。"
+- "把"报销单"的截止时间改到 12 月 8 日，备注写上"已提交发票，等财务审核"。"
+- "下午 1 点到 3 点我有事，帮我重新排今天的时间块。"
+- "新建任务"周报"，放"工作"清单，预计 2 个番茄。"
+
+读操作随时可用。写操作要先打开写入模式；想先看会改什么，可以要求宿主用 `dryRun: true` 预演。
+
+## 工作方式
+
+专注清单的 macOS 应用（7.3 版）没有公开 API，也没有 URL scheme、Shortcuts 或 AppleScript 接口，这是检查应用包得到的结论，证据在 [docs/PROTOCOL.md](docs/PROTOCOL.md)。所以这个工具登录你的账号，走应用自己的云同步接口读写数据。效果和在应用里操作一样，会同步到所有设备。
 
 ## 能力
 
@@ -190,16 +220,16 @@ args = ["/绝对路径/focuslist-mcp/src/server.mjs"]
 }
 ```
 
-## 字段约定
+## 默认字段约定
 
-服务器启动时通过 MCP `instructions` 告诉模型这样填字段（英文原文在 [src/server.mjs](src/server.mjs)）：
+服务器启动时通过 MCP `instructions` 告诉模型这样填字段（英文原文在 [src/server.mjs](src/server.mjs)）。这是作者本人的用法，属于默认行为，不是硬性规则：
 
 - **备注（`remark`）**：任务的背景和当前进度，一两句话。
 - **番茄（`estimatePomoNum` × `pomodoroInterval`）**：预期时间；`pomodoroInterval` 是每个番茄的秒数。
 - **标签（`tags`）**：用于以后的数据分析。优先用已有标签，确实没有合适的再新建。
 - **清单（`projectId`）**：任务归到清单；不属于任何清单的放内置的"任务"列表。
 
-这是本仓库作者的用法。改成自己的约定只需编辑 `src/server.mjs` 里的 `instructions`。
+不认同这套约定的话，改 `src/server.mjs` 里的 `instructions` 即可。
 
 ## 权限与副作用
 
@@ -245,7 +275,7 @@ args = ["/绝对路径/focuslist-mcp/src/server.mjs"]
 
 ## 已知限制
 
-- **只在 macOS 上测过。** 凭据读取依赖 `security` 命令。
+- **只支持 macOS。** 凭据读取依赖 `security` 命令，其他系统没有。
 - **接口未公开。** 依赖应用 7.3 版使用的 `v64/sync`；应用或服务端升级后可能失效，表现为同步返回非 0 状态或字段缺失。
 - **没有乐观锁。** 任务记录里没有更新时间字段，写入是"读最新记录 → 改 → 整条推送"。如果应用在同一秒内改了同一条任务，后写的会覆盖先写的。
 - **标签删除比应用多做一步。** 应用删除标签时只把标签标记为删除，任务里还留着标签 id；工具默认同时把该标签从所有任务里摘掉，可用 `stripFromTasks=false` 改回应用的行为。
@@ -286,6 +316,7 @@ focuslist-mcp/
 
 ## 改代码
 
+- 有问题或想加功能，开 [issue](https://github.com/WdBlink/focuslist-mcp/issues)。
 - 依赖只有 `@modelcontextprotocol/sdk` 和 `zod`。改完跑一次 `node src/selftest.mjs`。
 - `node src/probe.mjs` 是只读探针，会把原始响应存到 `state/probe-<时间戳>.json`（不进版本库）。
 - 仓库没有针对 README 的测试。
